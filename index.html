@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cisco Config Wizard (Switch & NAT)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        .input-dark {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: white;
+            padding: 8px;
+            width: 100%;
+            border-radius: 6px;
+            font-size: 0.9em;
+            transition: 0.2s;
+        }
+
+        .input-dark:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+
+        .btn {
+            background: #3b82f6;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .btn-red {
+            background: #ef4444;
+        }
+
+        .btn-red:hover {
+            background: #dc2626;
+        }
+
+        .btn-green {
+            background: #22c55e;
+        }
+
+        .btn-green:hover {
+            background: #16a34a;
+        }
+
+        .btn-purple {
+            background: #8b5cf6;
+        }
+
+        .btn-purple:hover {
+            background: #7c3aed;
+        }
+
+        .btn-teal {
+            background: #14b8a6;
+        }
+
+        .btn-teal:hover {
+            background: #0d9488;
+        }
+
+        .btn-orange {
+            background: #f97316;
+        }
+
+        .btn-orange:hover {
+            background: #ea580c;
+        }
+
+        .tab-btn {
+            padding: 12px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            color: #94a3b8;
+            font-weight: 500;
+            font-size: 0.9em;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: #f1f5f9;
+            background: #1e293b;
+        }
+
+        .tab-btn.active {
+            border-bottom: 2px solid #3b82f6;
+            color: #60a5fa;
+            background: #1e293b;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Helper for Wildcard */
+        .wildcard-helper {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 4px;
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .wildcard-tag {
+            cursor: pointer;
+            background: #334155;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .wildcard-tag:hover {
+            background: #475569;
+            border-color: #64748b;
+            color: #fff;
+        }
+
+        /* VLSM Table */
+        .vlsm-table th {
+            text-align: left;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            padding: 8px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .vlsm-table td {
+            padding: 8px;
+            border-bottom: 1px solid #1e293b;
+            font-family: 'Consolas', monospace;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+        }
+
+        .vlsm-table tr:hover td {
+            background: #1e293b;
+        }
+    </style>
+</head>
+
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Navbar -->
+    <div class="flex bg-slate-900 border-b border-slate-800 shadow-md items-center">
+        <div class="flex-1 flex overflow-x-auto no-scrollbar items-center">
+            <div class="tab-btn active" onclick="setTab('basic')">1. Basic</div>
+            <div class="tab-btn text-orange-400" onclick="setTab('switch')">2. Switch (VLAN)</div>
+            <div class="tab-btn" onclick="setTab('routing')">3. Routing</div>
+            <div class="tab-btn" onclick="setTab('dhcp')">4. DHCP</div>
+            <div class="tab-btn text-yellow-400" onclick="setTab('acl')">5. ACL</div>
+            <div class="tab-btn text-pink-400" onclick="setTab('nat')">6. NAT</div>
+            <div class="tab-btn" onclick="setTab('ipv6')">7. IPv6</div>
+            <div class="tab-btn text-red-400" onclick="setTab('wipe')">8. WIPE</div>
+            <div class="tab-btn text-teal-400 border-l border-slate-700" onclick="setTab('vlsm')">9. VLSM</div>
+            <span class="text-[10px] text-slate-600 ml-4 italic whitespace-nowrap pr-4">made by atomwoz | Cisco Config
+                Wizard | Open Source</span>
+        </div>
+        <div class="flex">
+            <button
+                class="bg-slate-800 px-4 text-xs font-bold hover:bg-slate-700 border-l border-slate-700 text-slate-400 transition h-full py-3"
+                onclick="downloadOffline()">POBIERZ .HTML</button>
+            <button class="bg-blue-600 px-6 text-sm font-bold hover:bg-blue-500 transition py-3 text-white"
+                onclick="copyCode()">KOPIUJ KOD</button>
+        </div>
+    </div>
+
+    <div class="flex flex-1 overflow-hidden">
+
+        <!-- Input Panel -->
+        <div class="w-full md:w-2/3 bg-slate-800 p-6 overflow-y-auto">
+
+            <!-- TAB: BASIC -->
+            <div id="tab-basic" class="tab-content">
+
+                <!-- Interface Manager -->
+                <div class="bg-slate-900 p-5 rounded-lg border border-purple-500/50 mb-8 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-purple-600 text-xs font-bold px-2 py-1 text-white">PRO
+                    </div>
+                    <h2 class="text-xl font-bold mb-2 text-purple-400">Interface Manager (Aliases)</h2>
+                    <p class="text-xs text-slate-400 mb-4">Wybierz typ portu i wpisz jego numer, aby stworzyć alias.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3 items-end">
+                        <div class="md:col-span-1">
+                            <label>Twój Alias</label>
+                            <input id="alias-name" class="input-dark border-purple-500/30" placeholder="np. Port_PC_1">
+                            <p class="text-[10px] text-slate-500 mt-1">Nazwa pomocnicza (np. LAN_PARTER)</p>
+                        </div>
+                        <div class="md:col-span-1">
+                            <label>Typ Portu</label>
+                            <select id="alias-type" class="input-dark font-mono text-xs">
+                                <option value="GigabitEthernet">GigabitEthernet</option>
+                                <option value="FastEthernet">FastEthernet</option>
+                                <option value="Serial">Serial</option>
+                                <option value="TenGigabitEthernet">TenGigabitEthernet</option>
+                                <option value="Loopback" class="text-yellow-400 font-bold">Loopback (Wirtualny)</option>
+                                <option value="Vlan">Vlan (SVI)</option>
+                            </select>
+                            <p class="text-[10px] text-slate-500 mt-1">Rodzaj portu</p>
+                        </div>
+                        <div class="md:col-span-1">
+                            <label>Numer (np. 0/1)</label>
+                            <input id="alias-num" class="input-dark" placeholder="0/1">
+                            <p class="text-[10px] text-slate-500 mt-1">Fizyczny numer portu</p>
+                        </div>
+                        <div class="md:col-span-1">
+                            <button onclick="addInterfaceMapping()" class="btn btn-purple">Dodaj Alias</button>
+                        </div>
+                    </div>
+
+                    <!-- Table of interfaces -->
+                    <div class="bg-slate-800 rounded border border-slate-700 p-2 min-h-[50px]">
+                        <table class="w-full text-sm text-left text-slate-400">
+                            <thead class="text-xs text-slate-500 uppercase bg-slate-900/50">
+                                <tr>
+                                    <th class="px-2 py-1">Alias</th>
+                                    <th class="px-2 py-1">Fizyczny</th>
+                                    <th class="px-2 py-1 text-right">Akcja</th>
+                                </tr>
+                            </thead>
+                            <tbody id="interface-list-body">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                        <div id="no-int-msg" class="text-center text-xs text-slate-600 py-2 italic">Brak zdefiniowanych
+                            interfejsów. Dodaj powyżej.</div>
+                    </div>
+                </div>
+
+                <h2 class="text-xl font-bold mb-6 text-blue-400">Basic Configuration</h2>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label>Hostname</label>
+                        <input id="host" class="input-dark" placeholder="R1">
+                        <p class="text-[10px] text-slate-500 mt-1">Nazwa routera w terminalu</p>
+                    </div>
+                    <div class="flex items-center pt-6">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="encrypt" checked class="w-4 h-4 rounded bg-slate-700">
+                            <span class="text-slate-200 normal-case">Szyfruj hasła (Service Pw Enc)</span>
+                        </label>
+                    </div>
+                </div>
+                <button onclick="genBasic()" class="btn mb-8">Generuj Config Startowy</button>
+
+                <h2 class="text-xl font-bold mb-4 text-blue-400 border-t border-slate-700 pt-6">Interface IP
+                    Configuration</h2>
+                <div class="bg-slate-900 p-5 rounded-lg border border-slate-700 space-y-4">
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="text-purple-400">Wybierz Alias</label>
+                            <select id="int-select" class="input-dark dynamic-int-list">
+                                <option value="">-- Zdefiniuj w sekcji wyżej --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Typ Konfiguracji</label>
+                            <select id="int-type" class="input-dark" onchange="toggleVlan()">
+                                <option value="phys">Zwykły IP / Loopback</option>
+                                <option value="sub">Podinterfejs (VLAN/RoaS)</option>
+                                <option value="serial">Szeregowy (DCE)</option>
+                            </select>
+                        </div>
+                        <div id="vlan-container" class="hidden">
+                            <label>VLAN ID (dla subint.)</label>
+                            <input id="int-vlan" type="number" class="input-dark" placeholder="10">
+                        </div>
+                    </div>
+
+                    <!-- IPv4 -->
+                    <div class="grid grid-cols-2 gap-3 border-b border-slate-800 pb-4">
+                        <div>
+                            <label>IPv4 Adres</label>
+                            <input id="int-ip" class="input-dark" placeholder="1.1.1.1">
+                            <p class="text-[10px] text-slate-500 mt-1">Adres IP bramy dla tej sieci</p>
+                        </div>
+                        <div>
+                            <label>IPv4 Maska</label>
+                            <select id="int-mask" class="input-dark">
+                                <option value="255.255.0.0">/16 (255.255.0.0)</option>
+                                <option value="255.255.128.0">/17 (255.255.128.0)</option>
+                                <option value="255.255.192.0">/18 (255.255.192.0)</option>
+                                <option value="255.255.224.0">/19 (255.255.224.0)</option>
+                                <option value="255.255.240.0">/20 (255.255.240.0)</option>
+                                <option value="255.255.248.0">/21 (255.255.248.0)</option>
+                                <option value="255.255.252.0">/22 (255.255.252.0)</option>
+                                <option value="255.255.254.0">/23 (255.255.254.0)</option>
+                                <option value="255.255.255.0" selected>/24 (255.255.255.0)</option>
+                                <option value="255.255.255.128">/25 (255.255.255.128)</option>
+                                <option value="255.255.255.192">/26 (255.255.255.192)</option>
+                                <option value="255.255.255.224">/27 (255.255.255.224)</option>
+                                <option value="255.255.255.240">/28 (255.255.255.240)</option>
+                                <option value="255.255.255.248">/29 (255.255.255.248)</option>
+                                <option value="255.255.255.252">/30 (255.255.255.252)</option>
+                                <option value="255.255.255.254">/31 (255.255.255.254)</option>
+                                <option value="255.255.255.255" class="bg-yellow-900/50 font-bold text-yellow-200">/32
+                                    (Host/Loopback)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="serial-opt" class="hidden">
+                        <label class="flex items-center space-x-2 text-yellow-400 cursor-pointer">
+                            <input type="checkbox" id="int-clock" class="w-4 h-4 rounded bg-slate-700">
+                            <span class="normal-case font-bold">DCE (Dodaj Clock Rate 2000000)</span>
+                        </label>
+                    </div>
+                    <button onclick="genInt()" class="btn btn-green">Skonfiguruj ten Interfejs</button>
+                </div>
+            </div>
+
+            <!-- TAB: SWITCH -->
+            <div id="tab-switch" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-orange-400">Switch Configuration</h2>
+
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- VLAN Create -->
+                    <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-white font-bold mb-3 border-b border-slate-700 pb-2">1. Utwórz VLAN</h3>
+                        <div class="grid grid-cols-3 gap-3 mb-3 items-start">
+                            <div>
+                                <input id="sw-vlan-id" type="number" class="input-dark" placeholder="ID (np. 10)">
+                                <p class="text-[10px] text-slate-500 mt-1">Numer ID VLANu</p>
+                            </div>
+                            <div>
+                                <input id="sw-vlan-name" class="input-dark" placeholder="Nazwa (np. HR)">
+                                <p class="text-[10px] text-slate-500 mt-1">Nazwa (bez spacji)</p>
+                            </div>
+                            <div><button onclick="genSwitchVlan()" class="btn btn-orange w-full">Utwórz</button></div>
+                        </div>
+                    </div>
+
+                    <!-- Port Config -->
+                    <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-white font-bold mb-3 border-b border-slate-700 pb-2">2. Przypisz Porty</h3>
+                        <div class="grid grid-cols-3 gap-3 mb-3">
+                            <div>
+                                <label>Interfejs (Alias)</label>
+                                <select id="sw-int" class="input-dark dynamic-int-list">
+                                    <option value="">-- Wybierz --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Tryb</label>
+                                <select id="sw-mode" class="input-dark" onchange="toggleSwitchVlanInput()">
+                                    <option value="access">Access (Dla PC)</option>
+                                    <option value="trunk">Trunk (Dla Switcha/Routera)</option>
+                                </select>
+                            </div>
+                            <div id="sw-vlan-container">
+                                <label>VLAN ID</label>
+                                <input id="sw-int-vlan" class="input-dark" placeholder="10">
+                            </div>
+                        </div>
+                        <button onclick="genSwitchPort()" class="btn">Konfiguruj Port</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: ROUTING -->
+            <div id="tab-routing" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-blue-400">Routing</h2>
+                <!-- OSPF & RIP Content same as before... -->
+                <div class="grid grid-cols-1 gap-6">
+                    <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-green-500 font-bold mb-2">OSPF</h3>
+                        <div class="grid grid-cols-3 gap-3 mb-3">
+                            <div><label>ID</label><input id="ospf-id" class="input-dark" value="1">
+                                <p class="text-[10px] text-slate-500 mt-1">Numer procesu OSPF</p>
+                            </div>
+                            <div><label>Sieć</label><input id="ospf-net" class="input-dark" placeholder="1.1.1.1">
+                                <p class="text-[10px] text-slate-500 mt-1">Adres sieci do rozgłoszenia</p>
+                            </div>
+                            <div>
+                                <label>Wildcard</label>
+                                <input id="ospf-wild" class="input-dark" placeholder="0.0.0.0">
+                                <p class="text-[10px] text-slate-500 mt-1">Odwrotna maska</p>
+                                <div class="mt-1">
+                                    <select class="input-dark text-xs py-1"
+                                        onchange="document.getElementById('ospf-wild').value = this.value">
+                                        <option value="">-- Szybki Wildcard --</option>
+                                        <option value="0.0.255.255">/16 (0.0.255.255)</option>
+                                        <option value="0.0.127.255">/17 (0.0.127.255)</option>
+                                        <option value="0.0.63.255">/18 (0.0.63.255)</option>
+                                        <option value="0.0.31.255">/19 (0.0.31.255)</option>
+                                        <option value="0.0.15.255">/20 (0.0.15.255)</option>
+                                        <option value="0.0.7.255">/21 (0.0.7.255)</option>
+                                        <option value="0.0.3.255">/22 (0.0.3.255)</option>
+                                        <option value="0.0.1.255">/23 (0.0.1.255)</option>
+                                        <option value="0.0.0.255">/24 (0.0.0.255)</option>
+                                        <option value="0.0.0.127">/25 (0.0.0.127)</option>
+                                        <option value="0.0.0.63">/26 (0.0.0.63)</option>
+                                        <option value="0.0.0.31">/27 (0.0.0.31)</option>
+                                        <option value="0.0.0.15">/28 (0.0.0.15)</option>
+                                        <option value="0.0.0.7">/29 (0.0.0.7)</option>
+                                        <option value="0.0.0.3">/30 (0.0.0.3)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="genOSPF()" class="btn btn-green">Dodaj Sieć OSPF</button>
+                    </div>
+                    <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-yellow-500 font-bold mb-2">RIPv2</h3>
+                        <div class="flex gap-2 items-end">
+                            <div class="flex-1"><label>Sieć</label><input id="rip-net" class="input-dark"
+                                    placeholder="10.0.0.0">
+                                <p class="text-[10px] text-slate-500 mt-1">Główna sieć klasowa (np. 10.0.0.0)</p>
+                            </div>
+                            <button onclick="genRIP()" class="btn w-1/3">Włącz RIP</button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-purple-500 font-bold mb-2">Trasa Statyczna</h3>
+                        <div class="grid grid-cols-3 gap-3 mb-3">
+                            <div><label>Cel</label><input id="stat-dest" class="input-dark" placeholder="0.0.0.0">
+                                <p class="text-[10px] text-slate-500 mt-1">Adres sieci docelowej</p>
+                            </div>
+                            <div>
+                                <label>Maska</label>
+                                <input id="stat-mask" class="input-dark mb-1" placeholder="0.0.0.0">
+                                <select class="input-dark text-xs py-1"
+                                    onchange="document.getElementById('stat-mask').value = this.value">
+                                    <option value="">(Wybierz)</option>
+                                    <option value="0.0.0.0">Default</option>
+                                    <option value="255.255.0.0">/16</option>
+                                    <option value="255.255.255.0">/24</option>
+                                    <option value="255.255.255.252">/30</option>
+                                    <option value="255.255.255.255">/32</option>
+                                </select>
+                            </div>
+                            <div><label>Next Hop</label><input id="stat-next" class="input-dark" placeholder="10.0.0.2">
+                                <p class="text-[10px] text-slate-500 mt-1">IP sąsiedniego routera</p>
+                            </div>
+                        </div>
+                        <button onclick="genStatic()" class="btn">Dodaj Trasę</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: DHCP -->
+            <div id="tab-dhcp" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-blue-400">DHCP & Relay</h2>
+
+                <div class="bg-slate-900 p-5 rounded-lg border border-slate-700 mb-6">
+                    <h3 class="text-white font-bold mb-3">Serwer DHCP</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div><input id="dhcp-name" class="input-dark" placeholder="Nazwa Puli (np. LAN)">
+                            <p class="text-[10px] text-slate-500 mt-1">Nazwa puli</p>
+                        </div>
+                        <div><input id="dhcp-gw" class="input-dark" placeholder="Brama (Default Router)">
+                            <p class="text-[10px] text-slate-500 mt-1">Brama (IP Routera)</p>
+                        </div>
+                        <div><input id="dhcp-net" class="input-dark" placeholder="Sieć (192.168.1.0)">
+                            <p class="text-[10px] text-slate-500 mt-1">Adres sieci</p>
+                        </div>
+                        <!-- DHCP Mask as Select with Extended Range -->
+                        <select id="dhcp-mask" class="input-dark">
+                            <option value="255.0.0.0">/8 (255.0.0.0)</option>
+                            <option value="255.255.0.0">/16 (255.255.0.0)</option>
+                            <option value="255.255.128.0">/17</option>
+                            <option value="255.255.192.0">/18</option>
+                            <option value="255.255.224.0">/19</option>
+                            <option value="255.255.240.0">/20</option>
+                            <option value="255.255.248.0">/21</option>
+                            <option value="255.255.252.0">/22</option>
+                            <option value="255.255.254.0">/23</option>
+                            <option value="255.255.255.0" selected>/24</option>
+                            <option value="255.255.255.128">/25</option>
+                            <option value="255.255.255.192">/26</option>
+                            <option value="255.255.255.224">/27</option>
+                            <option value="255.255.255.240">/28</option>
+                            <option value="255.255.255.248">/29</option>
+                            <option value="255.255.255.252">/30</option>
+                        </select>
+                    </div>
+                    <button onclick="genDHCP()" class="btn btn-green">Utwórz Pulę</button>
+                </div>
+                <!-- Relay -->
+                <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                    <h3 class="text-white font-bold mb-3">DHCP Relay (IP Helper)</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <select id="help-int" class="input-dark dynamic-int-list">
+                            <option value="">-- Interfejs --</option>
+                        </select>
+                        <input id="help-ip" class="input-dark" placeholder="IP Serwera DHCP">
+                    </div>
+                    <button onclick="genHelper()" class="btn">Dodaj Helpera</button>
+                </div>
+            </div>
+
+            <!-- TAB: ACL -->
+            <div id="tab-acl" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-yellow-400">ACL Wizard</h2>
+                <!-- ACL UI same as v12 -->
+                <div class="bg-slate-900 p-6 rounded-lg border border-slate-700 space-y-4">
+                    <div class="flex gap-4">
+                        <div class="w-1/3"><label>Rodzaj</label><select id="acl-num"
+                                class="input-dark font-bold text-yellow-300" onchange="toggleACLExtended()">
+                                <option value="100">Rozszerzona (100-199)</option>
+                                <option value="10">Standardowa (1-99)</option>
+                            </select></div>
+                        <div class="w-1/3"><label>Akcja</label><select id="acl-action" class="input-dark font-bold">
+                                <option value="permit" class="text-green-400">Permit</option>
+                                <option value="deny" class="text-red-400">Deny</option>
+                            </select></div>
+                        <div class="w-1/3 extended-only"><label>Protokół</label><select id="acl-proto"
+                                class="input-dark">
+                                <option value="tcp">TCP</option>
+                                <option value="udp">UDP</option>
+                                <option value="ip">IP</option>
+                                <option value="icmp">ICMP</option>
+                            </select></div>
+                    </div>
+                    <!-- Src/Dst inputs... simplified for brevity in this view, logic persists -->
+                    <div class="grid grid-cols-2 gap-6 pt-2">
+                        <div class="bg-slate-800 p-3 rounded border border-slate-700">
+                            <label class="text-blue-400 text-sm font-bold block mb-2">1. ŹRÓDŁO</label>
+                            <select id="acl-src-type" class="input-dark mb-2 text-xs" onchange="toggleACLInput('src')">
+                                <option value="host">Host</option>
+                                <option value="net">Sieć</option>
+                                <option value="any">Any</option>
+                            </select>
+                            <input id="acl-src" class="input-dark mb-2" placeholder="IP">
+                            <p class="text-[10px] text-slate-500 mb-2 italic">Adres IP Źródła</p>
+                            <div id="acl-src-wild-helper" class="hidden mb-2">
+                                <input id="acl-src-wild" class="input-dark text-xs" placeholder="Wildcard">
+                                <select class="input-dark text-[10px] py-1 mt-1"
+                                    onchange="document.getElementById('acl-src-wild').value = this.value">
+                                    <option value="">-- Szybki Wildcard --</option>
+                                    <option value="0.0.255.255">/16 (0.0.255.255)</option>
+                                    <option value="0.0.127.255">/17 (0.0.127.255)</option>
+                                    <option value="0.0.63.255">/18 (0.0.63.255)</option>
+                                    <option value="0.0.31.255">/19 (0.0.31.255)</option>
+                                    <option value="0.0.15.255">/20 (0.0.15.255)</option>
+                                    <option value="0.0.7.255">/21 (0.0.7.255)</option>
+                                    <option value="0.0.3.255">/22 (0.0.3.255)</option>
+                                    <option value="0.0.1.255">/23 (0.0.1.255)</option>
+                                    <option value="0.0.0.255">/24 (0.0.0.255)</option>
+                                    <option value="0.0.0.127">/25 (0.0.0.127)</option>
+                                    <option value="0.0.0.63">/26 (0.0.0.63)</option>
+                                    <option value="0.0.0.31">/27 (0.0.0.31)</option>
+                                    <option value="0.0.0.15">/28 (0.0.0.15)</option>
+                                    <option value="0.0.0.7">/29 (0.0.0.7)</option>
+                                    <option value="0.0.0.3">/30 (0.0.0.3)</option>
+                                </select>
+                            </div>
+                            <div class="extended-only pt-2">
+                                <div class="flex gap-1"><select id="acl-src-port-op" class="input-dark text-xs w-1/3">
+                                        <option value="">-</option>
+                                        <option value="eq">EQ</option>
+                                    </select><input id="acl-src-port" class="input-dark text-xs w-2/3"
+                                        placeholder="Port"></div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-800 p-3 rounded border border-slate-700 extended-only relative">
+                            <label class="text-green-400 text-sm font-bold block mb-2">2. CEL</label>
+                            <select id="acl-dst-type" class="input-dark mb-2 text-xs" onchange="toggleACLInput('dst')">
+                                <option value="host">Host</option>
+                                <option value="net">Sieć</option>
+                                <option value="any">Any</option>
+                            </select>
+                            <input id="acl-dst" class="input-dark mb-2" placeholder="IP">
+                            <p class="text-[10px] text-slate-500 mb-2 italic">Adres IP Celu</p>
+                            <div id="acl-dst-wild-helper" class="hidden mb-2">
+                                <input id="acl-dst-wild" class="input-dark text-xs" placeholder="Wildcard">
+                                <select class="input-dark text-[10px] py-1 mt-1"
+                                    onchange="document.getElementById('acl-dst-wild').value = this.value">
+                                    <option value="">-- Szybki Wildcard --</option>
+                                    <option value="0.0.255.255">/16 (0.0.255.255)</option>
+                                    <option value="0.0.127.255">/17 (0.0.127.255)</option>
+                                    <option value="0.0.63.255">/18 (0.0.63.255)</option>
+                                    <option value="0.0.31.255">/19 (0.0.31.255)</option>
+                                    <option value="0.0.15.255">/20 (0.0.15.255)</option>
+                                    <option value="0.0.7.255">/21 (0.0.7.255)</option>
+                                    <option value="0.0.3.255">/22 (0.0.3.255)</option>
+                                    <option value="0.0.1.255">/23 (0.0.1.255)</option>
+                                    <option value="0.0.0.255">/24 (0.0.0.255)</option>
+                                    <option value="0.0.0.127">/25 (0.0.0.127)</option>
+                                    <option value="0.0.0.63">/26 (0.0.0.63)</option>
+                                    <option value="0.0.0.31">/27 (0.0.0.31)</option>
+                                    <option value="0.0.0.15">/28 (0.0.0.15)</option>
+                                    <option value="0.0.0.7">/29 (0.0.0.7)</option>
+                                    <option value="0.0.0.3">/30 (0.0.0.3)</option>
+                                </select>
+                            </div>
+                            <div class="extended-only pt-2">
+                                <div class="flex gap-1"><select id="acl-dst-port-op" class="input-dark text-xs w-1/3">
+                                        <option value="">-</option>
+                                        <option value="eq">EQ</option>
+                                    </select><input id="acl-dst-port" class="input-dark text-xs w-2/3"
+                                        placeholder="Port"></div>
+                            </div>
+                            <div id="standard-blocker"
+                                class="hidden absolute inset-0 bg-slate-900/90 flex items-center justify-center text-center p-2 z-10">
+                                <span class="text-red-400 text-xs font-bold">Standardowa = tylko źródło!</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="addAclRule()" class="btn btn-orange flex-1">Dodaj Regułę</button>
+                        <button onclick="finalizeAcl()" class="btn btn-green flex-1">Zakończ (Generuj Kod)</button>
+                    </div>
+                    <div id="acl-preview-container"
+                        class="mt-2 hidden bg-black/30 p-2 rounded border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-1">
+                            <p class="text-[10px] text-slate-500 uppercase font-bold">Kolejka ACL</p>
+                            <span onclick="clearAclBuffer()"
+                                class="text-[10px] text-red-400 cursor-pointer hover:underline">Wyczyść</span>
+                        </div>
+                        <table class="w-full text-xs text-slate-400">
+                            <tbody id="acl-rules-body"></tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-slate-700 flex gap-2 items-center bg-slate-800 p-2 rounded">
+                        <select id="acl-apply-int" class="input-dark w-1/3 dynamic-int-list">
+                            <option value="">-- Alias --</option>
+                        </select>
+                        <select id="acl-apply-dir" class="input-dark w-1/4">
+                            <option value="in">IN</option>
+                            <option value="out">OUT</option>
+                        </select>
+                        <button onclick="applyACL()" class="btn w-1/4 py-1 text-xs">ZASTOSUJ</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: NAT -->
+            <div id="tab-nat" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-pink-400">NAT & PAT</h2>
+
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- Step 1: Mark Interfaces -->
+                    <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-white font-bold mb-3 border-b border-slate-700 pb-2">1. Oznacz Interfejsy</h3>
+                        <p class="text-xs text-slate-400 mb-3">Każdy interfejs biorący udział w NAT musi być oznaczony.
+                        </p>
+                        <div class="flex gap-3 items-end">
+                            <div class="w-1/2">
+                                <label>Interfejs</label>
+                                <select id="nat-int" class="input-dark dynamic-int-list">
+                                    <option value="">-- Wybierz --</option>
+                                </select>
+                            </div>
+                            <div class="w-1/3">
+                                <label>Strona</label>
+                                <select id="nat-dir" class="input-dark">
+                                    <option value="inside">INSIDE (LAN)</option>
+                                    <option value="outside">OUTSIDE (Internet)</option>
+                                </select>
+                            </div>
+                            <button onclick="genNATMark()" class="btn btn-pink w-1/4">Oznacz</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Configure PAT -->
+                    <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                        <h3 class="text-white font-bold mb-3 border-b border-slate-700 pb-2">2. PAT (Overload)</h3>
+
+                        <!-- Auto ACL Creator -->
+                        <div class="bg-slate-800 p-3 rounded mb-3 border border-slate-600">
+                            <label class="text-xs text-yellow-400 font-bold uppercase mb-2 block">Quick ACL Wizard (For
+                                NAT)</label>
+                            <div class="grid grid-cols-3 gap-2 items-end">
+                                <div><label class="text-[10px]">Sieć (np. 192.168.10.0)</label><input id="nat-acl-net"
+                                        class="input-dark text-xs" placeholder="192.168.10.0"></div>
+                                <div>
+                                    <label class="text-[10px]">Wildcard (np. 0.0.0.255)</label>
+                                    <input id="nat-acl-wild" class="input-dark text-xs" placeholder="0.0.0.255">
+                                    <select class="input-dark text-[10px] py-1 mt-1"
+                                        onchange="document.getElementById('nat-acl-wild').value = this.value">
+                                        <option value="">-- Szybki Wildcard --</option>
+                                        <option value="0.0.255.255">/16 (0.0.255.255)</option>
+                                        <option value="0.0.127.255">/17 (0.0.127.255)</option>
+                                        <option value="0.0.63.255">/18 (0.0.63.255)</option>
+                                        <option value="0.0.31.255">/19 (0.0.31.255)</option>
+                                        <option value="0.0.15.255">/20 (0.0.15.255)</option>
+                                        <option value="0.0.7.255">/21 (0.0.7.255)</option>
+                                        <option value="0.0.3.255">/22 (0.0.3.255)</option>
+                                        <option value="0.0.1.255">/23 (0.0.1.255)</option>
+                                        <option value="0.0.0.255">/24 (0.0.0.255)</option>
+                                        <option value="0.0.0.127">/25 (0.0.0.127)</option>
+                                        <option value="0.0.0.63">/26 (0.0.0.63)</option>
+                                        <option value="0.0.0.31">/27 (0.0.0.31)</option>
+                                        <option value="0.0.0.15">/28 (0.0.0.15)</option>
+                                        <option value="0.0.0.7">/29 (0.0.0.7)</option>
+                                        <option value="0.0.0.3">/30 (0.0.0.3)</option>
+                                    </select>
+                                </div>
+                                <button id="btn-create-acl" onclick="createNatAcl()"
+                                    class="btn btn-orange text-xs py-2 h-[34px]">Utwórz ACL (ID: 10)</button>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-400 mb-3">Tłumaczy wiele adresów LAN na jeden adres publiczny
+                            interfejsu.</p>
+                        <div class="grid grid-cols-2 gap-3 mb-3">
+                            <div>
+                                <label>Lista ACL (Dozwolone IP)</label>
+                                <input id="nat-acl" class="input-dark" placeholder="np. 10 (Standardowa)">
+                                <p class="text-[10px] text-slate-500 mt-1">Numer ACL z dozwolonymi adresami</p>
+                            </div>
+                            <div>
+                                <label>Interfejs Wyjściowy (Outside)</label>
+                                <select id="nat-out-int" class="input-dark dynamic-int-list">
+                                    <option value="">-- Wybierz --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="genPAT()" class="btn btn-pink">Włącz PAT (Overload)</button>
+                    </div>
+
+                    <!-- Step 3: Static NAT -->
+                    <div
+                        class="bg-slate-900 p-5 rounded-lg border border-slate-700 opacity-75 hover:opacity-100 transition">
+                        <h3 class="text-white font-bold mb-3 border-b border-slate-700 pb-2">3. Static NAT (Opcjonalne)
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3 mb-3">
+                            <div><input id="nat-static-local" class="input-dark" placeholder="Local IP (Serwer)">
+                                <p class="text-[10px] text-slate-500 mt-1">Prywatny IP (Wewnętrzny)</p>
+                            </div>
+                            <div><input id="nat-static-global" class="input-dark" placeholder="Global IP (Public)">
+                                <p class="text-[10px] text-slate-500 mt-1">Publiczny IP (Zewnętrzny)</p>
+                            </div>
+                        </div>
+                        <button onclick="genStaticNAT()" class="btn">Dodaj Static NAT</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: IPv6, WIPE, VLSM (Existing content simplified for brevity but fully functional in script) -->
+            <div id="tab-ipv6" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-blue-400">IPv6 & Tunnels</h2>
+                <button onclick="addLog('ipv6 unicast-routing')" class="btn mb-6">Włącz IPv6 Routing</button>
+                <div class="bg-slate-900 p-5 rounded-lg border border-slate-700">
+                    <h3 class="text-purple-400 font-bold mb-3">Generator Tunelu 6in4</h3>
+                    <div class="mb-3">
+                        <input id="tun-ipv6" class="input-dark mb-1" placeholder="Adres IPv6">
+                        <p class="text-[10px] text-slate-500">Adres IPv6 wewnątrz tunelu</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <input id="tun-src" class="input-dark" placeholder="Src IPv4">
+                            <p class="text-[10px] text-slate-500 mt-1">Twój adres publiczny (źródło)</p>
+                        </div>
+                        <div>
+                            <input id="tun-dst" class="input-dark" placeholder="Dst IPv4">
+                            <p class="text-[10px] text-slate-500 mt-1">Adres zdalnego routera (cel)</p>
+                        </div>
+                    </div>
+                    <button onclick="genTunnel()" class="btn btn-green">Generuj Tunel</button>
+                </div>
+            </div>
+
+            <div id="tab-wipe" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-red-500">Wipe Zone</h2>
+                <button onclick="addLog('delete flash:vlan.dat')" class="btn btn-red mb-4">Delete vlan.dat</button>
+                <button onclick="addLog('erase startup-config\nreload')" class="btn btn-red">Wipe & Reload</button>
+            </div>
+
+            <div id="tab-vlsm" class="tab-content hidden">
+                <h2 class="text-xl font-bold mb-6 text-teal-400">Subnetting (VLSM)</h2>
+                <div class="bg-slate-900 p-6 rounded-lg border border-teal-800">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div>
+                            <input id="vlsm-ip" class="input-dark" placeholder="192.168.1.0">
+                            <p class="text-[10px] text-slate-500 mt-1">Główny adres sieci do podziału</p>
+                        </div>
+                        <div>
+                            <select id="vlsm-cidr" class="input-dark">
+                                <option value="1">/1</option>
+                                <option value="2">/2</option>
+                                <option value="3">/3</option>
+                                <option value="4">/4</option>
+                                <option value="5">/5</option>
+                                <option value="6">/6</option>
+                                <option value="7">/7</option>
+                                <option value="8">/8</option>
+                                <option value="9">/9</option>
+                                <option value="10">/10</option>
+                                <option value="11">/11</option>
+                                <option value="12">/12</option>
+                                <option value="13">/13</option>
+                                <option value="14">/14</option>
+                                <option value="15">/15</option>
+                                <option value="16">/16</option>
+                                <option value="17">/17</option>
+                                <option value="18">/18</option>
+                                <option value="19">/19</option>
+                                <option value="20">/20</option>
+                                <option value="21">/21</option>
+                                <option value="22">/22</option>
+                                <option value="23">/23</option>
+                                <option value="24" selected>/24</option>
+                                <option value="25">/25</option>
+                                <option value="26">/26</option>
+                                <option value="27">/27</option>
+                                <option value="28">/28</option>
+                                <option value="29">/29</option>
+                                <option value="30">/30</option>
+                                <option value="31">/31</option>
+                            </select>
+                            <p class="text-[10px] text-slate-500 mt-1">Maska początkowa</p>
+                        </div>
+                        <div>
+                            <input id="vlsm-needs" class="input-dark" placeholder="100, 50, 20">
+                            <p class="text-[10px] text-slate-500 mt-1">Liczba hostów (oddziel przecinkami)</p>
+                        </div>
+                    </div>
+                    <button onclick="calcVLSM()" class="btn btn-teal w-full mb-6">OBLICZ</button>
+                    <div id="vlsm-results" class="hidden overflow-x-auto">
+                        <table class="w-full vlsm-table">
+                            <tbody id="vlsm-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div id="vlsm-error" class="text-red-400 text-xs hidden"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Output Panel -->
+        <div class="w-full md:w-1/3 bg-black border-l border-slate-800 flex flex-col font-mono text-sm">
+            <div class="bg-slate-900 p-3 flex justify-between items-center border-b border-slate-800">
+                <span class="font-bold text-slate-300">TERMINAL OUTPUT</span>
+                <span class="cursor-pointer hover:text-red-400 text-slate-500 font-bold text-xs"
+                    onclick="clearLog()">[CLEAR]</span>
+            </div>
+            <div id="output" class="flex-1 p-4 overflow-auto text-green-400 whitespace-pre">enable
+                configure terminal
+                ! Zdefiniuj interfejsy w zakładce 1!
+                ! Gotowy...</div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        let registeredInterfaces = [];
+
+        function setTab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + id).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function addLog(txt) {
+            const out = document.getElementById('output');
+            if (out.innerText.includes("! Gotowy")) out.innerText = "enable\nconfigure terminal\n";
+            out.innerText += txt + "\n";
+            out.scrollTop = out.scrollHeight;
+        }
+        function clearLog() { document.getElementById('output').innerText = "enable\nconfigure terminal\n! Gotowy..."; }
+        function copyCode() { navigator.clipboard.writeText(document.getElementById('output').innerText); alert("Skopiowano!"); }
+        function downloadOffline() {
+            const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'cisco_wizard_offline.html';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        }
+
+        // --- INTERFACE ALIAS ---
+        function addInterfaceMapping() {
+            const alias = document.getElementById('alias-name').value.trim();
+            const type = document.getElementById('alias-type').value;
+            const num = document.getElementById('alias-num').value.trim();
+            if (!alias || !num) { alert("Podaj alias i numer!"); return; }
+            if (registeredInterfaces.some(i => i.alias === alias)) { alert("Duplikat!"); return; }
+            const phys = type + num;
+            registeredInterfaces.push({ alias, phys });
+            updateInterfaceTable();
+            updateAllDropdowns();
+            document.getElementById('alias-name').value = '';
+            document.getElementById('alias-num').value = '';
+        }
+
+        function removeInterface(index) {
+            registeredInterfaces.splice(index, 1);
+            updateInterfaceTable();
+            updateAllDropdowns();
+        }
+
+        function updateInterfaceTable() {
+            const tbody = document.getElementById('interface-list-body');
+            const msg = document.getElementById('no-int-msg');
+            tbody.innerHTML = '';
+            if (registeredInterfaces.length === 0) msg.classList.remove('hidden');
+            else {
+                msg.classList.add('hidden');
+                registeredInterfaces.forEach((item, index) => {
+                    tbody.innerHTML += `<tr class="border-b border-slate-700/50 hover:bg-slate-700/20"><td class="px-2 py-1 font-bold text-purple-300">${item.alias}</td><td class="px-2 py-1 text-slate-400 font-mono text-xs">${item.phys}</td><td class="px-2 py-1 text-right"><span onclick="removeInterface(${index})" class="text-red-500 cursor-pointer font-bold px-1">X</span></td></tr>`;
+                });
+            }
+        }
+
+        function updateAllDropdowns() {
+            const selects = document.querySelectorAll('.dynamic-int-list');
+            selects.forEach(sel => {
+                const currentVal = sel.value;
+                sel.innerHTML = '<option value="">-- Wybierz Alias --</option>';
+                registeredInterfaces.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item.phys;
+                    opt.text = `${item.alias} (${item.phys})`;
+                    sel.appendChild(opt);
+                });
+                if (currentVal) sel.value = currentVal;
+            });
+        }
+
+        // --- GENERATORS LOGIC ---
+        function genBasic() {
+            let cmd = "";
+            const h = document.getElementById('host').value;
+            if (h) cmd += `hostname ${h}\n`;
+            cmd += "no ip domain-lookup\n";
+            if (document.getElementById('encrypt').checked) cmd += "service password-encryption\n";
+            cmd += "line console 0\n password cisco\n login\nline vty 0 4\n password cisco\n login\nexit\n!";
+            addLog(cmd);
+        }
+
+        function toggleVlan() {
+            const type = document.getElementById('int-type').value;
+            document.getElementById('vlan-container').classList.toggle('hidden', type !== 'sub');
+            document.getElementById('serial-opt').classList.toggle('hidden', type !== 'serial');
+        }
+
+        function genInt() {
+            const physName = document.getElementById('int-select').value;
+            if (!physName) { alert("Wybierz alias!"); return; }
+            const type = document.getElementById('int-type').value;
+            const ip = document.getElementById('int-ip').value;
+            const mask = document.getElementById('int-mask').value;
+
+            let finalInt = physName;
+            if (type === 'sub') {
+                const vlan = document.getElementById('int-vlan').value;
+                if (!vlan) { alert("Podaj VLAN ID"); return; }
+                finalInt += `.${vlan}`;
+            }
+            let cmd = `interface ${finalInt}\n`;
+            if (type === 'sub') cmd += ` encapsulation dot1q ${document.getElementById('int-vlan').value}\n`;
+            if (ip) cmd += ` ip address ${ip} ${mask}\n`;
+            if (type === 'serial' && document.getElementById('int-clock').checked) cmd += ` clock rate 2000000\n`;
+            cmd += ` no shutdown\n`;
+            if (type === 'sub') addLog(`! Main Interface UP:\ninterface ${physName}\n no shutdown\n!`);
+            addLog(cmd + "exit\n!");
+        }
+
+        // --- SWITCH LOGIC ---
+        function genSwitchVlan() {
+            const id = document.getElementById('sw-vlan-id').value;
+            const name = document.getElementById('sw-vlan-name').value;
+            if (!id) return;
+            addLog(`vlan ${id}\n name ${name}\n exit\n!`);
+        }
+
+        function toggleSwitchVlanInput() {
+            const mode = document.getElementById('sw-mode').value;
+            document.getElementById('sw-vlan-container').classList.toggle('hidden', mode !== 'access');
+        }
+
+        function genSwitchPort() {
+            const intVal = document.getElementById('sw-int').value;
+            const mode = document.getElementById('sw-mode').value;
+            if (!intVal) { alert("Wybierz interfejs!"); return; }
+
+            let cmd = `interface ${intVal}\n switchport mode ${mode}\n`;
+            if (mode === 'access') {
+                const vlan = document.getElementById('sw-int-vlan').value || '1';
+                cmd += ` switchport access vlan ${vlan}\n`;
+            }
+            // Optional: trunk allowed vlan if needed, simplified here
+            cmd += ` no shutdown\n exit\n!`;
+            addLog(cmd);
+        }
+
+        // --- NAT LOGIC ---
+        let natAclNum = 10;
+        function createNatAcl() {
+            const net = document.getElementById('nat-acl-net').value;
+            const wild = document.getElementById('nat-acl-wild').value;
+            if (!net || !wild) { alert("Podaj Sieć i Wildcard dla ACL!"); return; }
+            addLog(`access-list ${natAclNum} permit ${net} ${wild}\n!`);
+            document.getElementById('nat-acl').value = natAclNum;
+            natAclNum++;
+            document.getElementById('btn-create-acl').innerText = `Utwórz ACL (ID: ${natAclNum})`;
+        }
+
+        function genNATMark() {
+            const intVal = document.getElementById('nat-int').value;
+            const dir = document.getElementById('nat-dir').value;
+            if (!intVal) { alert("Wybierz interfejs!"); return; }
+            addLog(`interface ${intVal}\n ip nat ${dir}\n exit\n!`);
+        }
+
+        function genPAT() {
+            const acl = document.getElementById('nat-acl').value;
+            const outInt = document.getElementById('nat-out-int').value;
+            if (!acl || !outInt) { alert("Wypełnij pola!"); return; }
+            addLog(`ip nat inside source list ${acl} interface ${outInt} overload\n!`);
+        }
+
+        function genStaticNAT() {
+            const local = document.getElementById('nat-static-local').value;
+            const global = document.getElementById('nat-static-global').value;
+            if (!local || !global) return;
+            addLog(`ip nat inside source static ${local} ${global}\n!`);
+        }
+
+        // --- OTHERS ---
+        function genRIP() { addLog(`router rip\n version 2\n no auto-summary\n network ${document.getElementById('rip-net').value}\n exit\n!`); }
+        function genOSPF() { addLog(`router ospf ${document.getElementById('ospf-id').value}\n network ${document.getElementById('ospf-net').value} ${document.getElementById('ospf-wild').value} area 0\n exit\n!`); }
+        function genStatic() { addLog(`ip route ${document.getElementById('stat-dest').value} ${document.getElementById('stat-mask').value} ${document.getElementById('stat-next').value}`); }
+        function genDHCP() { addLog(`ip dhcp pool ${document.getElementById('dhcp-name').value}\n network ${document.getElementById('dhcp-net').value} ${document.getElementById('dhcp-mask').value}\n default-router ${document.getElementById('dhcp-gw').value}\n exit\n!`); }
+        function genHelper() { addLog(`interface ${document.getElementById('help-int').value}\n ip helper-address ${document.getElementById('help-ip').value}\n exit\n!`); }
+        function genTunnel() { addLog(`interface Tunnel 0\n ipv6 address ${document.getElementById('tun-ipv6').value}\n tunnel source ${document.getElementById('tun-src').value}\n tunnel destination ${document.getElementById('tun-dst').value}\n tunnel mode ipv6ip\n exit\n!`); }
+
+        // --- ACL ---
+        function toggleACLExtended() {
+            const isExt = parseInt(document.getElementById('acl-num').value) >= 100;
+            document.querySelectorAll('.extended-only').forEach(el => {
+                if (isExt) el.classList.remove('opacity-25', 'pointer-events-none');
+                else el.classList.add('opacity-25', 'pointer-events-none');
+            });
+            document.getElementById('standard-blocker').classList.toggle('hidden', isExt);
+        }
+        function toggleACLInput(mode) {
+            const val = document.getElementById(`acl-${mode}-type`).value;
+            const input = document.getElementById(`acl-${mode}`);
+            const helper = document.getElementById(`acl-${mode}-wild-helper`);
+            if (val === 'any') { input.disabled = true; input.value = ''; input.placeholder = '(Any)'; helper.classList.add('hidden'); }
+            else { input.disabled = false; input.placeholder = (val === 'net' ? 'IP Sieci' : 'IP Hosta'); if (val === 'net') helper.classList.remove('hidden'); else helper.classList.add('hidden'); }
+        }
+        // --- ACL MULTI-STEP LOGIC ---
+        let aclRulesBuffer = [];
+
+        function getAclRuleString() {
+            const action = document.getElementById('acl-action').value;
+            const num = document.getElementById('acl-num').value;
+            const isExt = parseInt(num) >= 100;
+            let cmd = `${action}`;
+
+            if (!isExt) {
+                const srcType = document.getElementById('acl-src-type').value;
+                if (srcType === 'any') cmd += ` any`;
+                else if (srcType === 'host') cmd += ` host ${document.getElementById('acl-src').value}`;
+                else cmd += ` ${document.getElementById('acl-src').value} ${document.getElementById('acl-src-wild').value}`;
+            } else {
+                cmd += ` ${document.getElementById('acl-proto').value}`;
+                // Source
+                const srcType = document.getElementById('acl-src-type').value;
+                if (srcType === 'any') cmd += ` any`;
+                else if (srcType === 'host') cmd += ` host ${document.getElementById('acl-src').value}`;
+                else cmd += ` ${document.getElementById('acl-src').value} ${document.getElementById('acl-src-wild').value}`;
+                const srcOp = document.getElementById('acl-src-port-op').value;
+                if (srcOp) cmd += ` ${srcOp} ${document.getElementById('acl-src-port').value}`;
+
+                // Dest
+                const dstType = document.getElementById('acl-dst-type').value;
+                if (dstType === 'any') cmd += ` any`;
+                else if (dstType === 'host') cmd += ` host ${document.getElementById('acl-dst').value}`;
+                else cmd += ` ${document.getElementById('acl-dst').value} ${document.getElementById('acl-dst-wild').value}`;
+                const dstOp = document.getElementById('acl-dst-port-op').value;
+                if (dstOp) cmd += ` ${dstOp} ${document.getElementById('acl-dst-port').value}`;
+            }
+            return cmd;
+        }
+
+        let dragSrcIndex = null;
+
+        function handleDragStart(e, i) {
+            dragSrcIndex = i;
+            e.dataTransfer.effectAllowed = 'move';
+            e.target.classList.add('opacity-50');
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) { e.preventDefault(); }
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('opacity-50');
+        }
+
+        function handleDrop(e, i) {
+            if (e.stopPropagation) { e.stopPropagation(); }
+            if (dragSrcIndex !== null && dragSrcIndex !== i) {
+                const item = aclRulesBuffer.splice(dragSrcIndex, 1)[0];
+                aclRulesBuffer.splice(i, 0, item);
+                updateAclPreview();
+            }
+            return false;
+        }
+
+        function updateAclPreview() {
+            const tbody = document.getElementById('acl-rules-body');
+            const cont = document.getElementById('acl-preview-container');
+            tbody.innerHTML = '';
+            if (aclRulesBuffer.length === 0) { cont.classList.add('hidden'); return; }
+            cont.classList.remove('hidden');
+            aclRulesBuffer.forEach((rule, i) => {
+                const isFirst = i === 0;
+                const isLast = i === aclRulesBuffer.length - 1;
+                tbody.innerHTML += `
+                <tr class="border-b border-slate-700/30 hover:bg-slate-700/20 cursor-move transition-opacity" 
+                    draggable="true" 
+                    ondragstart="handleDragStart(event, ${i})" 
+                    ondragover="handleDragOver(event)" 
+                    ondrop="handleDrop(event, ${i})" 
+                    ondragend="handleDragEnd(event)">
+                    <td class="py-1 px-2 text-slate-500 font-mono w-6 text-xs select-none">☰ ${i * 10 + 10}</td>
+                    <td class="py-1 text-purple-300 font-mono text-xs pointer-events-none">${rule}</td>
+                    <td class="py-1 px-2 text-right flex justify-end gap-1">
+                        <button onclick="moveAclRule(${i}, -1)" class="text-slate-400 hover:text-white px-1 ${isFirst ? 'invisible' : ''}">▲</button>
+                        <button onclick="moveAclRule(${i}, 1)" class="text-slate-400 hover:text-white px-1 ${isLast ? 'invisible' : ''}">▼</button>
+                        <span onclick="removeAclRule(${i})" class="text-red-500 cursor-pointer font-bold px-1 hover:text-white ml-2">x</span>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function moveAclRule(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= aclRulesBuffer.length) return;
+            [aclRulesBuffer[index], aclRulesBuffer[newIndex]] = [aclRulesBuffer[newIndex], aclRulesBuffer[index]];
+            updateAclPreview();
+        }
+
+        function addAclRule() {
+            aclRulesBuffer.push(getAclRuleString());
+            updateAclPreview();
+        }
+
+        function removeAclRule(index) {
+            aclRulesBuffer.splice(index, 1);
+            updateAclPreview();
+        }
+
+        function clearAclBuffer() {
+            aclRulesBuffer = [];
+            updateAclPreview();
+        }
+
+        function finalizeAcl() {
+            if (aclRulesBuffer.length === 0) { alert("Dodaj najpierw reguły!"); return; }
+            const num = document.getElementById('acl-num').value;
+            let fullCmd = `! ACL ${num}\n`;
+            aclRulesBuffer.forEach(rule => {
+                fullCmd += `access-list ${num} ${rule}\n`;
+            });
+            fullCmd += "!";
+            addLog(fullCmd);
+            // Optional: clear buffer after generation? Let's keep it in case user wants to add more or edit.
+            // clearAclBuffer(); 
+        }
+        function applyACL() { addLog(`interface ${document.getElementById('acl-apply-int').value}\n ip access-group ${document.getElementById('acl-num').value} ${document.getElementById('acl-apply-dir').value}\n exit\n!`); }
+
+        // --- VLSM ---
+        function ipToLong(ip) { return ip.split('.').reduce((acc, octet) => (acc << 8) + parseInt(octet, 10), 0) >>> 0; }
+        function longToIp(long) { return [long >>> 24, long >>> 16 & 255, long >>> 8 & 255, long & 255].join('.'); }
+        function calcVLSM() {
+            const ipStr = document.getElementById('vlsm-ip').value.trim();
+            const cidr = parseInt(document.getElementById('vlsm-cidr').value);
+            const needs = document.getElementById('vlsm-needs').value.trim().split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n) && n > 0).sort((a, b) => b - a);
+            const tbody = document.getElementById('vlsm-tbody'); const err = document.getElementById('vlsm-error');
+            tbody.innerHTML = ''; document.getElementById('vlsm-results').classList.remove('hidden');
+            if (!ipStr.match(/^(\d{1,3}\.){3}\d{1,3}$/)) { err.innerText = "Bad IP"; err.classList.remove('hidden'); return; }
+            let curr = ipToLong(ipStr) & ~((1 << (32 - cidr)) - 1);
+            const max = curr + Math.pow(2, 32 - cidr);
+
+            needs.forEach((h, i) => {
+                let bits = Math.ceil(Math.log2(h + 2));
+                let size = Math.pow(2, bits);
+                if (curr + size > max) { tbody.innerHTML += `<tr><td colspan="6" class="text-red-500">FULL!</td></tr>`; return; }
+                tbody.innerHTML += `<tr><td class="text-slate-500">${i + 1}</td><td class="text-white">${h}</td><td class="text-slate-400">${size} (/${32 - bits})</td><td class="text-yellow-400">${longToIp(curr)} /${32 - bits}</td><td class="text-teal-400">${longToIp(curr + 1)} - ${longToIp(curr + size - 2)}</td><td class="text-red-400">${longToIp(curr + size - 1)}</td></tr>`;
+                curr += size;
+            });
+        }
+
+        // Init
+        toggleACLExtended();
+        updateAllDropdowns();
+    </script>
+
+    <!-- Button Style for Pink -->
+    <style>
+        .btn-pink {
+            background: #ec4899;
+        }
+
+        .btn-pink:hover {
+            background: #db2777;
+        }
+    </style>
+</body>
+
+</html>
